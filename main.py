@@ -1,8 +1,8 @@
 from random import choice, randrange, random
 import time
 
-POPULATION_SIZE = 4
-BEST_CANDIDATES_SLICE = 3
+POPULATION_SIZE = 20
+BEST_CANDIDATES_SLICE = 5
 MUTATION_RATE = 0.02
 
 allowed_chars = "abcdefghijklmnopqrstuvwxyz "
