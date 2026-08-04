@@ -1,7 +1,9 @@
-from random import choice, randrange
+from random import choice, randrange, random
+import time
 
-POPULATION_SIZE = int(input("population size: "))
-BEST_CANDIDATES_SLICE = 10
+POPULATION_SIZE = 4
+BEST_CANDIDATES_SLICE = 3
+MUTATION_RATE = 0.02
 
 allowed_chars = "abcdefghijklmnopqrstuvwxyz "
 
@@ -13,13 +15,7 @@ def create_candidate(target: str) -> str:
 
 # outputs -> ['ecl', ..., 'pgf']
 def create_population(pop_size: int, target: str) -> list:
-    print(list([create_candidate(target) for _ in range(pop_size)]))
-    return list([create_candidate(target) for _ in range(pop_size)])
-
-
-# outputs -> [('wzw', 2), ..., ('wdw', 0)]
-def rate_population(pop: list, target: str) -> tuple:
-    return list(zip(pop, [fitness(_, target) for _ in pop]))
+    return [create_candidate(target) for _ in range(pop_size)]
 
 
 # counts how many matching characters candidate == target
@@ -31,40 +27,98 @@ def fitness(candidate: str, target: str) -> int:
     return res
 
 
-def sort_population(unsorted_pop: list) -> list:
-    unsorted_pop = list(unsorted_pop)[:]
-    return sorted(unsorted_pop, key=lambda pair: pair[1], reverse=True)
+# outputs -> [('wzw', 2), ..., ('wdw', 0)]
+def rate_population(pop: list, target: str) -> list:
+    return [(candidate, fitness(candidate, target)) for candidate in pop]
 
 
-def select_best_in_population(pop: list, best_slice: int) -> list:
-    return pop[:best_slice]
+# sorts rated_population list
+def sort_population(rated_pop: list) -> list:
+    return sorted(rated_pop, key=lambda pair: pair[1], reverse=True)
 
 
-def single_point_crossover(selected_best: list, target: str) -> str:
-    random_point = randrange(1, len(target))
-    gene0 = selected_best[randrange(0, len(selected_best))][0][:random_point]
-    gene1 = selected_best[randrange(0, len(selected_best))][0][random_point:]
-    return gene0 + gene1
+# selects given number of best candidates
+def elitism(pop: list, best_slice: int) -> list:
+    return [pair[0] for pair in pop[:best_slice]]
 
 
-def population_eval(target: str) -> list:
-    best_candidate_so_far = None
-    population = create_population(POPULATION_SIZE, target)
+# randomly mutates characters
+def mutate(pop: list) -> list:
+    mutated = []
 
-    while best_candidate_so_far != len(target):
-        rated_population = rate_population(population, target)
-        sorted_population = sort_population(rated_population)
-        selected_best = select_best_in_population(sorted_population, BEST_CANDIDATES_SLICE)
-        best_candidate_so_far = selected_best[0][1]
+    for candidate in pop:
+        chars = list(candidate)
 
-        new_generation = []
-        for i in range(POPULATION_SIZE):
-            new_generation.append(single_point_crossover(selected_best, target))
+        for i in range(len(chars)):
+            if random() < MUTATION_RATE:
+                chars[i] = choice(allowed_chars)
 
-        population = new_generation
-    return selected_best[0][0]
+        mutated.append("".join(chars))
+
+    return mutated
+
+
+# outputs -> ['child0', ..., 'childN']
+def single_point_crossover(sorted_pop: list, target: str) -> list:
+    genes = []
+
+    children = POPULATION_SIZE - BEST_CANDIDATES_SLICE
+    parent_pool = sorted_pop[:BEST_CANDIDATES_SLICE]
+
+    for _ in range(children):
+        random_point = randrange(1, len(target))
+
+        parent0 = choice(parent_pool)[0]
+        parent1 = choice(parent_pool)[0]
+
+        gene0 = parent0[:random_point]
+        gene1 = parent1[random_point:]
+
+        genes.append(gene0 + gene1)
+
+    return genes
+
+
+def new_generation(target: str, generation: list):
+    print(f"\ncurrent_population: {generation}")
+
+    rated_population = rate_population(generation, target)
+    print("rated_population:", rated_population)
+
+    sorted_population = sort_population(rated_population)
+    print("sorted_population:", sorted_population)
+
+    best_candidate = sorted_population[0][0]
+    best_score = sorted_population[0][1]
+
+    elites = elitism(sorted_population, BEST_CANDIDATES_SLICE)
+    print("elites:", elites)
+
+    if best_score == len(target):
+        return target
+
+    sp_crossover = single_point_crossover(sorted_population, target)
+    print("sp_crossover:", sp_crossover)
+
+    new_gen = elites + mutate(sp_crossover)
+    print("new_generation:", new_gen)
+
+    return new_gen
+
+
+def population_eval(target: str, generation: list):
+    while True:
+        # time.sleep(1)
+
+        generation = new_generation(target, generation)
+
+        if generation == target:
+            return "done"
 
 
 if __name__ == "__main__":
     target = input("target: ")
-    print(population_eval(target))
+
+    generation = create_population(POPULATION_SIZE, target)
+
+    print(population_eval(target, generation))
