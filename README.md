@@ -1,28 +1,30 @@
 # GA String Matcher
 
-A genetic algorithm that evolves random strings toward a target phrase.
+A terminal program that evolves a population of random strings toward a target phrase. It scores candidates by how many characters match in the same position.
 
-Algorithm uses:
-- single point crossover
-- elitism
-- mutation
-
-## Usage
-
-Enter target phrase when prompted (lowercase letters + spaces only).
-
-```bash
-python ga.py
+```text
+$ python main.py
+target: hi
+…
+elites: ['hi', 'hn', 'hv', 'hn', 'hb']
+done
 ```
 
-## Config
+This is an excerpt from one run. Populations vary between runs.
 
-| Param | Default | Meaning |
-|---|---|---|
-| `POPULATION_SIZE` | 20 | candidates per generation |
-| `BEST_CANDIDATES_SLICE` | 5 | elites kept + crossover parent pool |
-| `MUTATION_RATE` | 0.02 | per-character mutation chance |
+## Features
 
-## Flow
+- Prints candidate scores, selected parents, and each new generation.
+- Keeps the top five candidates and fills the remaining slots using single-point crossover and mutation.
 
-random population -> fitness (char matches) -> sort -> keep elites -> crossover fills rest -> mutate -> repeat until exact match
+## Tech stack
+
+Python 3 standard library.
+
+## Run locally
+
+```sh
+python main.py
+```
+
+Enter at least two characters using lowercase ASCII letters or spaces. See [algorithm settings](docs/DEVELOPMENT.md) for the population and mutation defaults.
